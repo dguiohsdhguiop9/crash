@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TON Moon - NFT Crash Game</title>
+    <!-- Подключаем официальный скрипт Телеграм Web App -->
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #0b0e11;
+            color: #ffffff;
+            margin: 0;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 90vh;
+            overflow: hidden;
+        }
+        .game-container {
+            width: 100%;
+            max-width: 400px;
+            background: #182026;
+            border-radius: 16px;
+            padding: 20px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+            text-align: center;
+            border: 1px solid #24323d;
+        }
+        .chart-area {
+            height: 200px;
+            background: #020608;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 42px;
+            font-weight: bold;
+            color: #f0b90b;
+            position: relative;
+            border: 1px dashed #1f2c37;
+            overflow: hidden;
+        }
+        .rocket-animation {
+            position: absolute;
+            bottom: 10px;
+            left: 10px;
+            font-size: 30px;
+            transition: all 0.1s linear;
+        }
+        .btn-action {
+            width: 100%;
+            padding: 15px;
+            font-size: 18px;
+            font-weight: bold;
+            border: none;
+            border-radius: 10px;
+            background: #00c853;
+            color: white;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(0,200,83,0.3);
+            transition: transform 0.1s;
+        }
+        .btn-action:disabled {
+            background: #424242;
+            box-shadow: none;
+            cursor: not-allowed;
+        }
+        .btn-action:active {
+            transform: scale(0.98);
+        }
+        .bet-select {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 15px;
+            gap: 10px;
+        }
+        .bet-chip {
+            flex: 1;
+            padding: 8px;
+            background: #24323d;
+            border: 1px solid #334756;
+            border-radius: 6px;
+            font-size: 14px;
+            cursor: pointer;
+        }
+        .bet-chip.active {
+            border-color: #f0b90b;
+            background: #2d3f4e;
+        }
+        .status-text {
+            font-size: 14px;
+            color: #84919e;
+            margin-top: 10px;
+            min-height: 20px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="game-container">
+    <h2 style="margin-top: 0; color: #f0b90b; font-size: 22px;">🚀 TON MOON CRASH</h2>
+    <p style="font-size: 12px; color: #9ca3af; margin-bottom: 15px;">ХАРДКОР РЕЖИМ: Шанс моментального падения — 85%!</p>
+    
+    <div class="chart-area" id="chart">
+        <span id="multiplier-text">x1.00</span>
+        <div class="rocket-animation" id="rocket">🚀</div>
+    </div>
+
+    <div class="bet-select">
+        <div class="bet-chip active" onclick="setBet(10)">10 ⭐️</div>
+        <div class="bet-chip" onclick="setBet(50)">50 ⭐️</div>
+        <div class="bet-chip" onclick="setBet(100)">100 ⭐️</div>
+        <div class="bet-chip" onclick="setBet(500)">500 ⭐️</div>
+    </div>
+
+    <button class="btn-action" id="main-btn" onclick="handleButtonClick()">ПОЛЕТЕЛИ!</button>
+    <div class="status-text" id="status">Выбери ставку и нажми Старт</div>
+</div>
+
+<script>
+    const tg = window.Telegram.WebApp;
+    tg.expand(); // Разворачиваем на весь экран
+
+    let currentBet = 10;
+    let isPlaying = false;
+    let isCrashed = false;
+    let currentMult = 1.00;
+    let gameInterval = null;
+    let crashPoint = 0;
+
+    function setBet(amount) {
+        if (isPlaying) return;
+        currentBet = amount;
+        document.querySelectorAll('.bet-chip').forEach(el => {
+            el.classList.remove('active');
+            if(el.innerText.includes(amount)) el.classList.add('active');
+        });
+    }
+
+    function handleButtonClick() {
+        if (!isPlaying) {
+            startFlight();
+        } else {
+            cashout();
+        }
+    }
+
+    function startFlight() {
+        isPlaying = true;
+        isCrashed = false;
+        currentMult = 1.00;
+        document.getElementById('main-btn').innerText = "ЗАБРАТЬ Х1.00";
+        document.getElementById('main-btn').style.background = "#e53935";
+        document.getElementById('status').innerText = `В полёте со ставкой ${currentBet} ⭐️...`;
+        
+        // КРИТИЧЕСКИ НАСТРОЕННЫЙ ХАРДКОРНЫЙ ШАНС (Алгоритм казино)
+        const randomChance = Math.random();
+        if (randomChance < 0.75) {
+            // В 75% случаев взрывается моментально на самом старте
+            crashPoint = 1.00 + (Math.random() * 0.15);
+        } else if (randomChance < 0.93) {
+            // Ещё в 18% случаев падает до х2.0
+            crashPoint = 1.15 + (Math.random() * 0.85);
+        } else {
+            // И только в 7% случаев ракета улетает в космос (до х50-х100 и выше)
+            crashPoint = 2.0 + (Math.pow(Math.random(), -1.8) * 0.5);
+        }
+
+        const rocket = document.getElementById('rocket');
+        
+        gameInterval = setInterval(() => {
+            currentMult += 0.02 + (currentMult * 0.005); // График ускоряется
+            document.getElementById('multiplier-text').innerText = `x${currentMult.toFixed(2)}`;
+            document.getElementById('main-btn').innerText = `ЗАБРАТЬ ${(currentBet * currentMult).toFixed(0)} ⭐️`;
+            
+            // Анимация движения ракеты вверх и вправо
+            let progress = (currentMult - 1) * 15;
+            rocket.style.left = `${Math.min(10 + progress, 280)}px`;
+            rocket.style.bottom = `${Math.min(10 + progress * 0.7, 140)}px`;
+
+            // Проверка на взрыв
+            if (currentMult >= crashPoint) {
+                triggerCrash();
+            }
+        }, 80);
+    }
+
+    function triggerCrash() {
+        clearInterval(gameInterval);
+        isPlaying = false;
+        isCrashed = true;
+        document.getElementById('chart').style.background = "#2c0d0d";
+        document.getElementById('multiplier-text').innerText = "💥 CRASH";
+        document.getElementById('multiplier-text').style.color = "#e53935";
+        document.getElementById('main-btn').innerText = "ПОЛЕТЕЛИ СНОВА!";
+        document.getElementById('main-btn').style.background = "#00c853";
+        document.getElementById('status').innerText = `Ракета взорвалась на x${currentMult.toFixed(2)}. Вы проиграли.`;
+        
+        // Отправляем данные боту о проигрыше
+        tg.sendData(JSON.stringify({ action: "crash_lose", bet: currentBet }));
+    }
+
+    function cashout() {
+        clearInterval(gameInterval);
+        isPlaying = false;
+        const winAmount = Math.round(currentBet * currentMult);
+        
+        document.getElementById('main-btn').innerText = "ПОЛЕТЕЛИ СНОВА!";
+        document.getElementById('main-btn').style.background = "#00c853";
+        document.getElementById('status').innerText = `🔥 Победа! Вы забрали +${winAmount} ⭐️ (x${currentMult.toFixed(2)})`;
+        
+        // Отправляем данные боту о крупном выигрыше
+        tg.sendData(JSON.stringify({ action: "crash_win", bet: currentBet, win: winAmount, mult: currentMult.toFixed(2) }));
+    }
+</script>
+</body>
+</html>
